@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Panatsea Yogurt Catch</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html,body { width:100%; height:100%; overflow:hidden; background:#1a3a2a; font-family:'Arial Rounded MT Bold','Arial',sans-serif; }
+    #wrapper { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background: radial-gradient(ellipse at 50% 0%, #2d6a4f 0%, #1a3a2a 70%); }
+    #gameCanvas { display:block; touch-action:none; cursor:none; }
+    .screen { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; }
+    .screen.hidden { display:none; }
+    #startScreen { background: linear-gradient(180deg,#0d2e1e 0%, #1a4a2e 100%); }
+    .brand-logo { font-size:15px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#74c69d; margin-bottom:8px; }
+    .game-title { font-size:32px; font-weight:900; color:#fff; line-height:1.1; margin-bottom:4px; }
+    .game-title span { color:#95d5b2; }
+    .game-subtitle { font-size:14px; color:#74c69d; margin-bottom:32px; }
+    .items-preview { display:flex; gap:12px; margin-bottom:28px; flex-wrap:wrap; justify-content:center; }
+    .item-tip { background:rgba(255,255,255,0.08); border-radius:12px; padding:8px 12px; display:flex; align-items:center; gap:6px; }
+    .item-tip .emoji { font-size:20px; }
+    .item-tip .pts { font-size:12px; font-weight:700; }
+    .good-pts { color:#95d5b2; }
+    .bad-pts { color:#ff6b6b; }
+    .play-btn { background: linear-gradient(135deg, #52b788, #2d6a4f); color:#fff; border:none; padding:18px 56px; border-radius:100px; font-size:20px; font-weight:900; cursor:pointer; box-shadow: 0 8px 32px rgba(82,183,136,0.4); }
+    .play-hint { font-size:12px; color:#4a7c59; margin-top:12px; }
+    #gameOverScreen { background:rgba(10,20,14,0.97); }
+    .result-score { font-size:72px; font-weight:900; color:#fff; line-height:1; margin:16px 0 4px; }
+    .result-label { font-size:13px; color:#74c69d; letter-spacing:0.1em; text-transform:uppercase; margin-bottom:20px; }
+    .reward-box { background:linear-gradient(135deg,rgba(82,183,136,0.15),rgba(45,106,79,0.15)); border:1px solid rgba(82,183,136,0.4); border-radius:20px; padding:20px 28px; margin-bottom:24px; width:100%; max-width:300px; }
+    .reward-box .reward-icon { font-size:48px; margin-bottom:8px; }
+    .reward-box .reward-title { font-size:22px; font-weight:900; color:#95d5b2; margin-bottom:4px; }
+    .reward-box .reward-desc { font-size:13px; color:#74c69d; }
+    .viral-msg { font-size:14px; color:#ffd166; font-weight:700; margin-bottom:20px; padding:10px 20px; background:rgba(255,209,102,0.1); border-radius:100px; }
+    .btn-row { display:flex; gap:12px; }
+    .btn-primary { background:linear-gradient(135deg,#52b788,#2d6a4f); color:#fff; border:none; padding:14px 32px; border-radius:100px; font-size:16px; font-weight:900; cursor:pointer; flex:1; }
+    .btn-secondary { background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.15); color:#fff; padding:14px 24px; border-radius:100px; font-size:14px; font-weight:700; cursor:pointer; flex:1; }
+    #formScreen { background:rgba(10,20,14,0.98); }
+    .form-title { font-size:22px; font-weight:900; color:#fff; margin-bottom:6px; }
+    .form-sub { font-size:13px; color:#74c69d; margin-bottom:24px; }
+    .form-group { width:100%; max-width:320px; margin-bottom:14px; text-align:left; }
+    .form-group label { font-size:12px; color:#74c69d; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; display:block; margin-bottom:6px; }
+    .form-group input { width:100%; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); border-radius:12px; padding:14px 16px; color:#fff; font-size:15px; outline:none; }
+    .submit-btn { width:100%; max-width:320px; background:linear-gradient(135deg,#52b788,#2d6a4f); color:#fff; border:none; padding:16px; border-radius:100px; font-size:17px; font-weight:900; cursor:pointer; margin-top:8px; }
+    #congratsScreen { background:rgba(10,20,14,0.98); }
+    .confetti-title { font-size:28px; font-weight:900; color:#fff; margin-bottom:8px; }
+    .confetti-sub { font-size:14px; color:#74c69d; margin-bottom:24px; line-height:1.6; }
+    .coupon-code { background:rgba(82,183,136,0.12); border:2px dashed rgba(82,183,136,0.5); border-radius:16px; padding:16px 32px; margin-bottom:24px; font-size:28px; font-weight:900; color:#95d5b2; letter-spacing:0.15em; }
+  </style>
+</head>
+<body>
+<div id="wrapper">
+  <canvas id="gameCanvas"></canvas>
+  <div id="startScreen" class="screen">
+    <div class="brand-logo">🥛 Panatsea</div>
+    <div class="game-title">YOGURT<br/><span>CATCH</span></div>
+    <div class="game-subtitle">Catch dairy. Win prizes.</div>
+    <div class="items-preview">
+      <div class="item-tip"><span class="emoji">🥛</span><span class="pts good-pts">+10</span></div>
+      <div class="item-tip"><span class="emoji">🌿</span><span class="pts good-pts">+12</span></div>
+      <div class="item-tip"><span class="emoji">🫙</span><span class="pts good-pts">+15</span></div>
+      <div class="item-tip"><span class="emoji">⭐</span><span class="pts good-pts">+30</span></div>
+      <div class="item-tip"><span class="emoji">⏰</span><span class="pts good-pts">+5s</span></div>
+      <div class="item-tip"><span class="emoji">🍔</span><span class="pts bad-pts">−10</span></div>
+      <div class="item-tip"><span class="emoji">🥤</span><span class="pts bad-pts">−5</span></div>
+    </div>
+    <button class="play-btn" onclick="startGame()">▶ PLAY NOW</button>
+    <p class="play-hint">Move your mouse to control the basket</p>
+  </div>
+  <div id="gameOverScreen" class="screen hidden">
+    <div class="result-label">YOUR SCORE</div>
+    <div class="result-score" id="finalScore">0</div>
+    <div class="reward-box">
+      <div class="reward-icon" id="rewardIcon">🎁</div>
+      <div class="reward-title" id="rewardTitle">Keep playing!</div>
+      <div class="reward-desc" id="rewardDesc">Score 80+ to win a coupon</div>
+    </div>
+    <div class="viral-msg" id="viralMsg"></div>
+    <div class="btn-row">
+      <button class="btn-primary" id="claimBtn" onclick="goToClaim()" style="display:none">🎁 Claim Prize</button>
+      <button class="btn-primary" onclick="startGame()">▶ Play Again</button>
+    </div>
+  </div>
+  <div id="formScreen" class="screen hidden">
+    <div class="form-title">🎉 You won!</div>
+    <div class="form-sub" id="formRewardDesc">Enter your details to receive your prize</div>
+    <div class="form-group"><label>Full Name</label><input type="text" id="inputName" placeholder="Your name"/></div>
+    <div class="form-group"><label>Phone Number</label><input type="tel" id="inputPhone" placeholder="+374 XX XXX XXX"/></div>
+    <div class="form-group" id="addressGroup"><label>Delivery Address</label><input type="text" id="inputAddress" placeholder="Street, City"/></div>
+    <button class="submit-btn" onclick="submitClaim()">✓ Confirm & Claim</button>
+  </div>
+  <div id="congratsScreen" class="screen hidden">
+    <div style="font-size:64px;margin-bottom:16px">🎊</div>
+    <div class="confetti-title">Congratulations!</div>
+    <div class="confetti-sub" id="congratsMsg">Your prize is confirmed!</div>
+    <div class="coupon-code" id="couponDisplay" style="display:none"></div>
+    <button class="play-btn" onclick="startGame()">▶ Play Again</button>
+  </div>
+</div>
+<script>
+const API_BASE = '';
+const ITEMS_DEF = [
+  { type:'yogurt',     emoji:'🥛', pts:10,  good:true,  w:28 },
+  { type:'chia',       emoji:'🌿', pts:12,  good:true,  w:20 },
+  { type:'narine',     emoji:'🫙', pts:15,  good:true,  w:15 },
+  { type:'fruit',      emoji:'🍓', pts:8,   good:true,  w:22 },
+  { type:'golden',     emoji:'⭐', pts:30,  good:true,  w:5,  special:'golden' },
+  { type:'multiplier', emoji:'✨', pts:0,   good:true,  w:4,  special:'multiplier' },
+  { type:'time',       emoji:'⏰', pts:0,   good:true,  w:4,  special:'time' },
+  { type:'burger',     emoji:'🍔', pts:-10, good:false, w:14 },
+  { type:'soda',       emoji:'🥤', pts:-5,  good:false, w:10 },
+];
+const REWARD_TIERS = [
+  { min:250, type:'product_high', label:'FREE PRODUCT!',  icon:'🎁',  desc:'Real Panatsea product delivered to you!',         hasAddress:true  },
+  { min:200, type:'product_low',  label:'WIN A PRODUCT',  icon:'🥛',  desc:'Chance to win a real Panatsea product!',           hasAddress:true  },
+  { min:160, type:'coupon_15',    label:'15% COUPON',     icon:'🏷️',  desc:'15% off your next Panatsea purchase',              hasAddress:false },
+  { min:120, type:'coupon_10',    label:'10% COUPON',     icon:'🏷️',  desc:'10% off your next Panatsea purchase',              hasAddress:false },
+  { min:80,  type:'coupon_5',     label:'5% COUPON',      icon:'🏷️',  desc:'5% off your next Panatsea purchase',               hasAddress:false },
+  { min:0,   type:'none',         label:'No reward yet',  icon:'💪',  desc:'Score 80+ to win a discount coupon!',              hasAddress:false },
+];
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let W, H, SCALE;
+
+function resize() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const ratio = 375 / 667;
+  if (vw / vh < ratio) { W = vw; H = vw / ratio; } else { H = vh; W = vh * ratio; }
+  W = Math.floor(W); H = Math.floor(H); SCALE = W / 375;
+  canvas.width = W; canvas.height = H;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+}
+resize();
+window.addEventListener('resize', resize);
+
+let state = 'start', score, timeLeft, combo, comboTimer, multiplier, multiplierTimer;
+let basket, items, particles, floatTexts, spawnTimer, diffStage, raf, currentReward = null;
+let leaderboard = [
+  { name:'Aram',  score:420 },
+  { name:'Mari',  score:390 },
+  { name:'Levon', score:350 },
+  { name:'Anna',  score:320 },
+  { name:'Narek', score:300 },
+];
+
+function resetGame() {
+  score = 0; timeLeft = 45; combo = 0; comboTimer = 0; multiplier = 1; multiplierTimer = 0;
+  basket = { x:W/2, y:H - 60*SCALE, w:80*SCALE, h:30*SCALE, targetX:W/2 };
+  items = []; particles = []; floatTexts = []; spawnTimer = 0; diffStage = 1;
+}
+
+let isDragging = false, dragStartX = 0, basketStartX = 0;
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  isDragging = true;
+  dragStartX = e.touches[0].clientX;
+  basketStartX = basket.x;
+}, { passive:false });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (!isDragging) return;
+  basket.targetX = Math.max(basket.w/2, Math.min(W - basket.w/2, basketStartX + (e.touches[0].clientX - dragStartX)));
+}, { passive:false });
+canvas.addEventListener('touchend', () => isDragging = false);
+canvas.addEventListener('mousemove', e => {
+  const r = canvas.getBoundingClientRect();
+  basket.targetX = Math.max(basket.w/2, Math.min(W - basket.w/2, e.clientX - r.left));
+});
+
+function weightedRandom(defs) {
+  let r = Math.random() * defs.reduce((a, d) => a + d.w, 0);
+  for (const d of defs) { r -= d.w; if (r <= 0) return d; }
+  return defs[0];
+}
+
+function spawnItem() {
+  const def = weightedRandom(ITEMS_DEF);
+  const size = (def.special === 'golden' ? 42 : 34) * SCALE;
+  items.push({
+    x: size/2 + Math.random() * (W - size),
+    y: -size,
+    size,
+    speed: (1.8 + Math.random() * 1.2) * SCALE * (diffStage * 0.3 + 0.7),
+    ...def,
+    caught: false,
+    missed: false,
+  });
+}
+
+function spawnParticles(x, y, good) {
+  const col = good ? ['#52b788','#95d5b2','#ffd166'] : ['#ff6b6b','#ff8e8e'];
+  for (let i = 0; i < 10; i++) {
+    const a = (Math.PI*2*i)/10 + Math.random()*0.5;
+    const s = (2 + Math.random()*3) * SCALE;
+    particles.push({
+      x, y,
+      vx: Math.cos(a)*s, vy: Math.sin(a)*s,
+      life: 1,
+      color: col[Math.floor(Math.random() * col.length)],
+      size: (3 + Math.random()*4) * SCALE,
+    });
+  }
+}
+
+function spawnFloatText(x, y, text, color) {
+  floatTexts.push({ x, y, text, color, life:1, vy:-2*SCALE });
+}
+
+let lastTime = 0;
+function loop(ts) {
+  if (state !== 'playing') return;
+  const dt = Math.min((ts - lastTime) / 1000, 0.05);
+  lastTime = ts;
+  update(dt);
+  draw();
+  raf = requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  timeLeft -= dt;
+  if (timeLeft <= 0) { timeLeft = 0; endGame(); return; }
+
+  const elapsed = 45 - timeLeft;
+  diffStage = elapsed < 20 ? 1 : elapsed < 40 ? 2 : elapsed < 70 ? 3 : 4;
+
+  if (multiplierTimer > 0) { multiplierTimer -= dt; if (multiplierTimer <= 0) multiplier = 1; }
+  if (comboTimer > 0) { comboTimer -= dt; if (comboTimer <= 0) combo = 0; }
+
+  spawnTimer -= dt;
+  if (spawnTimer <= 0) {
+    spawnItem();
+    spawnTimer = Math.max(0.35, 1.2 - diffStage * 0.2) + Math.random() * 0.3;
+  }
+
+  basket.x += (basket.targetX - basket.x) * 0.25;
+
+  for (const item of items) {
+    if (item.caught || item.missed) continue;
+    item.y += item.speed;
+    const bL = basket.x - basket.w/2, bR = basket.x + basket.w/2, bT = basket.y - basket.h/2;
+    if (item.y + item.size/2 > bT && item.y - item.size/2 < bT + basket.h && item.x > bL && item.x < bR) {
+      item.caught = true;
+      handleCatch(item);
+    }
+    if (item.y > H + item.size) item.missed = true;
+  }
+  items = items.filter(i => !i.missed);
+
+  for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vy += 0.15*SCALE; p.life -= dt*2; }
+  particles = particles.filter(p => p.life > 0);
+
+  for (const f of floatTexts) { f.y += f.vy; f.life -= dt*1.5; }
+  floatTexts = floatTexts.filter(f => f.life > 0);
+}
+
+function handleCatch(item) {
+  if (item.special === 'time') {
+    timeLeft += 5;
+    spawnFloatText(item.x, item.y, '+5s ⏰', '#ffd166');
+    spawnParticles(item.x, item.y, true);
+    return;
+  }
+  if (item.special === 'multiplier') {
+    multiplier = 2; multiplierTimer = 5;
+    spawnFloatText(item.x, item.y, '×2 ✨', '#ffd166');
+    spawnParticles(item.x, item.y, true);
+    return;
+  }
+  if (item.good) {
+    combo++; comboTimer = 2.5;
+    const cm = combo >= 5 ? 3 : combo >= 3 ? 2 : 1;
+    const pts = Math.round(item.pts * multiplier * cm);
+    score += pts;
+    spawnParticles(item.x, item.y, true);
+    spawnFloatText(item.x, item.y, cm > 1 ? `+${pts} ×${cm}!` : `+${pts}`, item.special === 'golden' ? '#ffd166' : '#95d5b2');
+  } else {
+    score = Math.max(0, score + item.pts);
+    combo = 0;
+    spawnParticles(item.x, item.y, false);
+    spawnFloatText(item.x, item.y, `${item.pts}`, '#ff6b6b');
+  }
+}
+
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Background
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0d2e1e');
+  bg.addColorStop(1, '#1a4a2e');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  // Items
+  for (const item of items) {
+    if (item.missed) continue;
+    const pulse = item.special === 'golden' ? 1 + Math.sin(Date.now()/200)*0.1 : 1;
+    ctx.save();
+    ctx.translate(item.x, item.y);
+    ctx.scale(pulse, pulse);
+    ctx.font = `${item.size * 0.85}px serif`;
+    ctx.fillText(item.emoji, 0, 0);
+    ctx.restore();
+  }
+
+  // Particles
+  for (const p of particles) {
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Float texts
+  for (const f of floatTexts) {
+    ctx.globalAlpha = f.life;
+    ctx.fillStyle = f.color;
+    ctx.font = `bold ${18*SCALE}px Arial`;
+    ctx.fillText(f.text, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+
+  // Basket
+  const bx = basket.x, by = basket.y, bw = basket.w, bh = basket.h;
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(bx, by + bh/2 + 4*SCALE, bw/2, 8*SCALE, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = '#52b788';
+  rr(bx - bw/2, by - bh/2, bw, bh, 8*SCALE);
+  ctx.fill();
+  ctx.fillStyle = '#2d6a4f';
+  ctx.fillRect(bx - bw/2 + 4*SCALE, by - bh/2 + bh*0.4, bw - 8*SCALE, bh*0.15);
+  ctx.strokeStyle = '#95d5b2';
+  ctx.lineWidth = 3*SCALE;
+  ctx.beginPath();
+  ctx.arc(bx, by - bh/2 - 4*SCALE, bw*0.3, Math.PI, 0);
+  ctx.stroke();
+  ctx.font = `${20*SCALE}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🥛', bx, by);
+
+  // HUD - Score
+  const pad = 16*SCALE;
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  rr(pad, pad, 100*SCALE, 48*SCALE, 12*SCALE);
+  ctx.fill();
+  ctx.fillStyle = '#95d5b2';
+  ctx.font = `bold ${11*SCALE}px Arial`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText('SCORE', pad + 10*SCALE, pad + 8*SCALE);
+  ctx.fillStyle = '#fff';
+  ctx.font = `bold ${22*SCALE}px Arial`;
+  ctx.fillText(score, pad + 10*SCALE, pad + 22*SCALE);
+
+  // HUD - Timer
+  const tw = 90*SCALE;
+  ctx.fillStyle = timeLeft <= 10 ? 'rgba(255,80,80,0.35)' : 'rgba(0,0,0,0.4)';
+  rr(W - pad - tw, pad, tw, 48*SCALE, 12*SCALE);
+  ctx.fill();
+  ctx.fillStyle = timeLeft <= 10 ? '#ff8e8e' : '#95d5b2';
+  ctx.font = `bold ${11*SCALE}px Arial`;
+  ctx.fillText('TIME', W - pad - tw + 10*SCALE, pad + 8*SCALE);
+  ctx.fillStyle = '#fff';
+  ctx.font = `bold ${22*SCALE}px Arial`;
+  ctx.fillText(Math.ceil(timeLeft) + 's', W - pad - tw + 10*SCALE, pad + 22*SCALE);
+
+  // Multiplier indicator
+  if (multiplier > 1) {
+    ctx.fillStyle = 'rgba(255,209,102,0.2)';
+    rr(W/2 - 40*SCALE, pad, 80*SCALE, 36*SCALE, 10*SCALE);
+    ctx.fill();
+    ctx.fillStyle = '#ffd166';
+    ctx.font = `bold ${16*SCALE}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('✨ ×2', W/2, pad + 18*SCALE);
+  }
+
+  // Combo indicator
+  if (combo >= 3) {
+    ctx.fillStyle = '#ffd166';
+    ctx.font = `bold ${14*SCALE}px Arial`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`🔥 COMBO ×${combo >= 5 ? 3 : 2}`, W/2, 80*SCALE);
+  }
+
+  // Mini leaderboard
+  const lx = W - 90*SCALE, ly = 80*SCALE;
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  rr(lx, ly, 80*SCALE, 114*SCALE, 10*SCALE);
+  ctx.fill();
+  ctx.fillStyle = '#ffd166';
+  ctx.font = `bold ${9*SCALE}px Arial`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.fillText('🏆 TODAY', lx + 6*SCALE, ly + 6*SCALE);
+  [...leaderboard].sort((a, b) => b.score - a.score).slice(0, 5).forEach((p, i) => {
+    const y = ly + 20*SCALE + i*18*SCALE;
+    ctx.fillStyle = i === 0 ? '#ffd166' : 'rgba(255,255,255,0.6)';
+    ctx.font = `${9*SCALE}px Arial`;
+    ctx.textAlign = 'left';
+    ctx.fillText(`${i+1}. ${p.name}`, lx + 6*SCALE, y);
+    ctx.textAlign = 'right';
+    ctx.fillText(p.score, lx + 74*SCALE, y);
+  });
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  if (id) document.getElementById(id).classList.remove('hidden');
+}
+
+function startGame() {
+  showScreen(null);
+  resetGame();
+  state = 'playing';
+  lastTime = performance.now();
+  raf = requestAnimationFrame(loop);
+}
+
+function endGame() {
+  state = 'gameover';
+  cancelAnimationFrame(raf);
+  draw();
+  currentReward = REWARD_TIERS.find(t => score >= t.min) || REWARD_TIERS[REWARD_TIERS.length - 1];
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('rewardIcon').textContent = currentReward.icon;
+  document.getElementById('rewardTitle').textContent = currentReward.label;
+  document.getElementById('rewardDesc').textContent = currentReward.desc;
+  const top = Math.max(...leaderboard.map(l => l.score));
+  document.getElementById('viralMsg').textContent = score < top
+    ? `You're ${top - score} pts from the top! 🔥`
+    : `🏆 NEW HIGH SCORE!`;
+  const cb = document.getElementById('claimBtn');
+  if (currentReward.type !== 'none') {
+    cb.style.display = '';
+    cb.textContent = currentReward.type.includes('product') ? '📦 Claim Product' : '🏷️ Get Coupon';
+  } else {
+    cb.style.display = 'none';
+  }
+  showScreen('gameOverScreen');
+}
+
+function goToClaim() {
+  document.getElementById('formRewardDesc').textContent = `${currentReward.icon} ${currentReward.label}`;
+  document.getElementById('addressGroup').style.display = currentReward.hasAddress ? '' : 'none';
+  showScreen('formScreen');
+}
+
+function submitClaim() {
+  const name = document.getElementById('inputName').value.trim();
+  const phone = document.getElementById('inputPhone').value.trim();
+  if (!name || !phone) { alert('Please fill in your name and phone'); return; }
+  const code = currentReward.type.startsWith('coupon')
+    ? 'PAN-' + Math.random().toString(36).slice(2, 8).toUpperCase()
+    : null;
+  document.getElementById('congratsMsg').textContent = currentReward.hasAddress
+    ? "Your delivery is confirmed!\nWe'll contact you within 24 hours."
+    : 'Use your coupon on next purchase!';
+  const ce = document.getElementById('couponDisplay');
+  if (code) { ce.style.display = ''; ce.textContent = code; } else { ce.style.display = 'none'; }
+  showScreen('congratsScreen');
+}
+
+resetGame();
+draw();
+</script>
+</body>
+</html>
